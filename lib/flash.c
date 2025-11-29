@@ -9,7 +9,8 @@
 * flash setup
 */
 #define PRESETS_SIZE (FLASH_SECTOR_SIZE)  //4096 should be enough for the preset
-#define USER_FLASH_OFFSET (PICO_FLASH_SIZE_BYTES - PRESETS_SIZE)  //place at end of flash
+#define USER_FLASH_OFFSET (PICO_FLASH_SIZE_BYTES - FLASH_BLOCK_SIZE - PRESETS_SIZE)  //place at end of flash, but not in last block (On Pico 2 / RP2350 there is a boot ROM erratum (E10) where the UF2 bootloader writes a dummy block into the last 64kB of flash every time you load a UF2.)
+
 const char *USER_FLASH = (const char *) (XIP_BASE + USER_FLASH_OFFSET);  //handy structure to read flash directly
 
 
@@ -38,15 +39,15 @@ void write_USR_PST(void *arg) {
 */
 void read_USR_PST() {
     drawString(LCD_WIDTH/2, LCD_HEIGHT/2+100, "hoffdevices.com", &Font20x12, COLOR_GREY);  //website
-    drawString(LCD_WIDTH/2, LCD_HEIGHT/2+60, VERSION, &Font20x12, COLOR_GREY);  //firmware version
+    drawString(LCD_WIDTH/2, LCD_HEIGHT/2+60, SYSTEM_VERSION, &Font20x12, COLOR_GREY);  //system version (not same as preset_version)
     if (USER_FLASH[0] == 0xFF) {  //uninitialized flash
         drawString(LCD_WIDTH/2, LCD_HEIGHT/2-60, "Using factory preset", &Font20x12, COLOR_RED);  //use factory preset
     }
     else {
         char version[12];
-        memcpy(version, (void *)USER_FLASH, 12);  //get version
-        if (memcmp(version, VERSION, 11) == 0) {  // Check version before reading
-            memcpy(&USR_PST, (void *)USER_FLASH, sizeof(PRESET));  // Read the flash into the USR_PST structure
+        memcpy(version, (void *)USER_FLASH, 12);  //get saved preset_version
+        if (memcmp(version, PRESET_VERSION, 11) == 0) {  //check version before reading
+            memcpy(&USR_PST, (void *)USER_FLASH, sizeof(PRESET));  //read the flash into the USR_PST structure
             drawString(LCD_WIDTH/2, LCD_HEIGHT/2-60, "Using saved preset", &Font20x12, COLOR_RED);  //use saved preset
         }
         else {

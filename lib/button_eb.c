@@ -24,6 +24,11 @@ static BUTTON_GROUP EDT_HB_GRP;
             if (USR_PST.CT[EDITOR.LB].EV[EDITOR.RB-2].BLE == true) drawButtonFrame(&EDT_EB##letter##_BTN, COLOR_WHITE);         \
             else drawButtonFrame(&EDT_EB##letter##_BTN, COLOR_BLACK);                                                           \
         }                                                                                                                       \
+        else if (strcmp(#letter, "F") == 0) {                                                                                   \
+            drawButtonLabel(&EDT_EB##letter##_BTN, "FBK", COLOR_WHITE);                                                         \
+            if (USR_PST.CT[EDITOR.LB].EV[EDITOR.RB-2].FBK == true) drawButtonFrame(&EDT_EB##letter##_BTN, COLOR_WHITE);         \
+            else drawButtonFrame(&EDT_EB##letter##_BTN, COLOR_BLACK);                                                           \
+        }                                                                                                                       \
         else if (strcmp(#letter, "X") == 0) {                                                                                   \
             drawButtonLabel(&EDT_EB##letter##_BTN, ":  ", COLOR_WHITE);                                                         \
             if (USR_PST.CT[EDITOR.LB].EV[EDITOR.RB-2].LEN == 1) drawButtonFrame(&EDT_EB##letter##_BTN, COLOR_WHITE);            \
@@ -84,7 +89,7 @@ static BUTTON_GROUP EDT_HB_GRP;
     }                                                                                                                           \
                                                                                                                                 \
     void EDT_EB##letter##_BTN_chk() {                                                                                           \
-        handleTouchingEvents(&EDT_EB##letter##_BTN);                                                                            \
+        handleTouchingEvents(&EDT_EB##letter##_BTN, -1);                                                                        \
     }                                                                                                                           \
                                                                                                                                 \
     void EDT_EB##letter##_BTN_PRS() {                                                                                           \
@@ -94,6 +99,10 @@ static BUTTON_GROUP EDT_HB_GRP;
         }                                                                                                                       \
         else if (strcmp(#letter, "B") == 0) {                                                                                   \
             USR_PST.CT[EDITOR.LB].EV[EDITOR.RB-2].BLE = !USR_PST.CT[EDITOR.LB].EV[EDITOR.RB-2].BLE;                             \
+            EDITOR.HB = -1;                                                                                                     \
+        }                                                                                                                       \
+        else if (strcmp(#letter, "F") == 0) {                                                                                   \
+            USR_PST.CT[EDITOR.LB].EV[EDITOR.RB-2].FBK = !USR_PST.CT[EDITOR.LB].EV[EDITOR.RB-2].FBK;                             \
             EDITOR.HB = -1;                                                                                                     \
         }                                                                                                                       \
         else if (strcmp(#letter, "X") == 0) {                                                                                   \
@@ -176,8 +185,9 @@ DEFINE_EDT_EB_BTN(3, 20,  LCD_WIDTH-2*48+22, LCD_HEIGHT - 22-0*24)
 DEFINE_EDT_EB_BTN(4, 20,  LCD_WIDTH-1*48+ 0, LCD_HEIGHT - 22-0*24)
 DEFINE_EDT_EB_BTN(5, 20,  LCD_WIDTH-1*48+22, LCD_HEIGHT - 22-0*24)
 
-DEFINE_EDT_EB_BTN(U, 68,  LCD_WIDTH-2*72+ 0, LCD_HEIGHT - 22-2*24)
-DEFINE_EDT_EB_BTN(B, 68,  LCD_WIDTH-1*72- 2, LCD_HEIGHT - 22-2*24)
+DEFINE_EDT_EB_BTN(U, 44,  LCD_WIDTH-3*48+ 0, LCD_HEIGHT - 22-2*24)
+DEFINE_EDT_EB_BTN(B, 44,  LCD_WIDTH-2*48- 1, LCD_HEIGHT - 22-2*24)
+DEFINE_EDT_EB_BTN(F, 44,  LCD_WIDTH-1*48- 2, LCD_HEIGHT - 22-2*24)
 
 DEFINE_EDT_EB_BTN(X, 44,  LCD_WIDTH-3*48+ 0, LCD_HEIGHT - 22-1*24)
 DEFINE_EDT_EB_BTN(Y, 44,  LCD_WIDTH-2*48- 1, LCD_HEIGHT - 22-1*24)
@@ -196,6 +206,7 @@ void EDT_EB_GRP_ini() {
 
         EDT_EBU_BTN.ini();
         EDT_EBB_BTN.ini();
+        EDT_EBF_BTN.ini();
 
         EDT_EBX_BTN.ini();
         EDT_EBY_BTN.ini();
@@ -215,6 +226,7 @@ void EDT_EB_GRP_chk() {
 
         EDT_EBU_BTN.chk();
         EDT_EBB_BTN.chk();
+        EDT_EBF_BTN.chk();
 
         EDT_EBX_BTN.chk();
         EDT_EBY_BTN.chk();

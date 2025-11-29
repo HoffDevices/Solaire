@@ -14,7 +14,7 @@
     }                                                                                                                       \
                                                                                                                             \
     void EDT_HB##letter##_BTN_chk() {                                                                                       \
-        handleTouchingEvents(&EDT_HB##letter##_BTN);                                                                        \
+        handleTouchingEvents(&EDT_HB##letter##_BTN, -1);                                                                    \
     }                                                                                                                       \
                                                                                                                             \
     void EDT_HB##letter##_BTN_PRS() {                                                                                       \

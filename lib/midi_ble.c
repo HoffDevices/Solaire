@@ -97,19 +97,141 @@ static uint16_t att_read_callback(hci_con_handle_t connection_handle, uint16_t a
 }
 
 
+// ========== Midi Recv Helpers  ==========
+
+// tune this if you expect many events per BLE write
+#define BLE_MAX_EVENTS 32
+
+typedef struct {
+    uint16_t timestamp; // 13-bit, monotonic within a single BLE packet
+    MIDI_MSG message;   // LEN=3, MSG[0..2]
+} BLE_EVENT;
+
+static inline void sort_events_by_timestamp(BLE_EVENT *events, size_t count) {
+    // stable insertion sort (preserves original order on equal timestamps)
+    for (size_t k = 1; k < count; ++k) {
+        BLE_EVENT key = events[k];
+        size_t j = k;
+        while (j > 0 && events[j - 1].timestamp > key.timestamp) {
+            events[j] = events[j - 1];
+            --j;
+        }
+        events[j] = key;
+    }
+}
+
+static void midi_ble_process_value_write(const uint8_t *packet, uint16_t packet_len, MIDI_FIFO *dst_fifo)
+{
+    if (packet_len < 3) return;  // not enough bytes for [TSH][TSL0] + first status → ignore packet
+
+    BLE_EVENT events[BLE_MAX_EVENTS];
+    size_t event_count = 0;
+    size_t cursor = 0;
+
+    // Header timestamp: [TSH|1][TSL0|1]
+    uint8_t ts_header_high_byte = packet[cursor++];
+    uint8_t ts_header_low_byte  = packet[cursor++];
+    if ((ts_header_high_byte & 0x80) == 0 || (ts_header_low_byte & 0x80) == 0) return;  // malformed BLE-MIDI header (timestamp bytes must have MSB=1)
+
+    uint16_t ts_upper6_bits     = (uint16_t)(ts_header_high_byte & 0x3F);
+    uint16_t base_timestamp     = (uint16_t)((ts_upper6_bits << 7) | (ts_header_low_byte & 0x7F));
+    uint16_t current_timestamp  = base_timestamp;
+    uint16_t previous_timestamp = base_timestamp;
+
+    uint8_t running_status = 0; // last Note/CC status (0x8*, 0x9*, 0xB*), 0 = none
+
+    while (cursor < packet_len) {
+        uint8_t byte = packet[cursor];
+
+        if (byte & 0x80) {  // MSB=1: either per-event timestamp (TSL) or a status byte
+            if (byte >= 0xF0) {  // System/realtime status we don't care about: skip status + following data bytes
+                cursor++;
+                while (cursor < packet_len && (packet[cursor] & 0x80) == 0) cursor++;
+                running_status = 0; // clear running on unrelated statuses
+            } 
+            else { // 0x80..0xEF : could be Note/CC status we care about, or a TSL
+                uint8_t status_hi = byte & 0xF0;
+
+                // If it looks like Note/CC and has two following DATA bytes, treat as STATUS
+                if ((status_hi == 0x80 || status_hi == 0x90 || status_hi == 0xB0) && (cursor + 2 < packet_len) && ((packet[cursor + 1] & 0x80) == 0) && ((packet[cursor + 2] & 0x80) == 0)) {
+                    if (event_count < BLE_MAX_EVENTS) {
+                        events[event_count].timestamp       = current_timestamp;
+                        events[event_count].message.LEN     = 3;
+                        events[event_count].message.MSG[0]  = byte;
+                        events[event_count].message.MSG[1]  = packet[cursor + 1];
+                        events[event_count].message.MSG[2]  = packet[cursor + 2];
+                        event_count++;
+                    }
+                    running_status = byte;   // keep running for Note/CC only
+                    cursor += 3;             // consumed status + 2 data
+                } 
+                else {  // Treat as per-event TSL: update timestamp (allow single 7-bit wrap within packet)
+                    uint16_t low7  = (uint16_t)(byte & 0x7F);
+                    uint16_t ts    = (uint16_t)((ts_upper6_bits << 7) | low7);
+                    if (ts < previous_timestamp) ts = (uint16_t)(ts + 0x80); // +128 on wrap
+                    current_timestamp  = ts;
+                    previous_timestamp = ts;
+                    cursor++;
+                }
+            }
+        } 
+        else {  // DATA byte: valid only if we have running Note/CC (needs two data bytes)
+            if (running_status && cursor + 1 < packet_len && (packet[cursor + 1] & 0x80) == 0) {
+                if (event_count < BLE_MAX_EVENTS) {
+                    events[event_count].timestamp        = current_timestamp;
+                    events[event_count].message.LEN      = 3;
+                    events[event_count].message.MSG[0]   = running_status;
+                    events[event_count].message.MSG[1]   = packet[cursor + 0];
+                    events[event_count].message.MSG[2]   = packet[cursor + 1];
+                    event_count++;
+                }
+                cursor += 2; // consumed two data bytes for running-status Note/CC
+            } 
+            else {
+                cursor++; // stray or incomplete data → skip one byte to avoid getting stuck
+            }
+        }
+    }
+
+    // Sort by timestamp and push to FIFO
+    if (event_count) {
+        sort_events_by_timestamp(events, event_count);
+        for (size_t k = 0; k < event_count; ++k) {
+            (void)midi_fifo_push(dst_fifo, &events[k].message);
+        }
+    }
+}
+
+
+// ========== Midi Recv Helpers  ==========
+
+
 /*
 * The only valid ATT write in this example is to the Client Characteristic Configuration, which configures notification
 * and indication. If the ATT handle matches the client configuration handle, the new configuration value is stored and used
 * in the heartbeat handler to decide if a new value should be sent. See Listing attWrite.
+*
+* One heads-up (in case it matters to your sender): BLE-MIDI can pack multiple events in one write (multiple timestamped chunks). Your guard buffer_size <= 5 intentionally treats each write as containing exactly one event; that’s fine if your peer always sends a single event per write. If you later need to handle multi-event writes, we can parse the stream of [timestamp][event][timestamp][event]... and push each one separately.
 */
 static int att_write_callback(hci_con_handle_t connection_handle, uint16_t att_handle, uint16_t transaction_mode, uint16_t offset, uint8_t *buffer, uint16_t buffer_size){
     UNUSED(transaction_mode);
     UNUSED(offset);
-    UNUSED(buffer_size);
+    //UNUSED(buffer_size);
     
-    if (att_handle != ATT_CHARACTERISTIC_7772E5DB_3868_4112_A1A9_F2669D106BF3_01_CLIENT_CONFIGURATION_HANDLE) return 0;
-    le_notification_enabled = little_endian_read_16(buffer, 0) == GATT_CLIENT_CHARACTERISTICS_CONFIGURATION_NOTIFICATION;
     con_handle = connection_handle;
+
+    // notifications
+    if (att_handle == ATT_CHARACTERISTIC_7772E5DB_3868_4112_A1A9_F2669D106BF3_01_CLIENT_CONFIGURATION_HANDLE) {
+        le_notification_enabled = little_endian_read_16(buffer, 0) == GATT_CLIENT_CHARACTERISTICS_CONFIGURATION_NOTIFICATION;
+        return 0;
+    }
+
+    // incoming MIDI data arrives as Write Without Response
+    if (att_handle == ATT_CHARACTERISTIC_7772E5DB_3868_4112_A1A9_F2669D106BF3_01_VALUE_HANDLE) {
+        midi_ble_process_value_write(buffer, buffer_size, &MIDI_BLE.recvFifo);
+        return 0;
+    }
+
     return 0;
 }
 
@@ -174,6 +296,16 @@ static void midiInitBle() {
     hci_add_event_handler(&hci_event_callback_registration);
     // turn on!
 	hci_power_control(HCI_POWER_ON);
+    // init recv buffer
+    midi_fifo_init(&MIDI_BLE.recvFifo);
+}
+
+
+/*
+* This is taken care of by the att_server.
+* Kept here for consistency and just in case we want to use it for something sometime
+*/
+static void midiRecvBle() {
 }
 
 
@@ -183,6 +315,8 @@ static void midiInitBle() {
 MIDI MIDI_BLE = (MIDI) {
     .currStatus = MIDI_INIT,
     .prevStatus = MIDI_INIT,
+    .recvFifo = {0},  //initialised in .init
     .init = midiInitBle,
-    .send = midiSendBle
+    .send = midiSendBle,
+    .recv = midiRecvBle
 };

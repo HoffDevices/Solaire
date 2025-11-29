@@ -18,7 +18,7 @@ static BUTTON_GROUP EDT_TB_GRP;
     }                                                                                                                       \
                                                                                                                             \
     void EDT_TB##letter##_BTN_chk() {                                                                                       \
-        handleTouchingEvents(&EDT_TB##letter##_BTN);                                                                        \
+        handleTouchingEvents(&EDT_TB##letter##_BTN, -1);                                                                    \
     }                                                                                                                       \
                                                                                                                             \
     void EDT_TB##letter##_BTN_PRS() {                                                                                       \

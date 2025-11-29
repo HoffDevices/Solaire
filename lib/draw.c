@@ -10,7 +10,7 @@
 #define EDIT_HEIGHT 164
 
 #define BUF_WIDTH 320
-#define BUF_HEIGHT 70
+#define BUF_HEIGHT 120  //largest font height
 #define BUF_ROW_BYTES (BUF_WIDTH / 8)
 uint8_t bitBuffer[BUF_HEIGHT][BUF_ROW_BYTES];
 
@@ -183,6 +183,7 @@ bool bufGet(int x, int y) {
 /*
 * Draw centered string with fore color
 * Optimised for speed, so uses buffer and consolidation
+* Expander code added for doubling font size on Font120x69
 */
 void drawString(int cenX, int cenY, const char* text, FONT *font, COLOR_MAP fore) {
     bufClear();  //clear bit buffer
@@ -226,7 +227,8 @@ void drawString(int cenX, int cenY, const char* text, FONT *font, COLOR_MAP fore
                 finisX = x;
             }
             else if (bufGet(x,y) == false && track == true) {  //end tracking and draw consolidated line
-                lcdRectangle((textLft + startX), (textTop + y), (finisX - startX), 1, fore);
+                if (font->Height == 80 || font->Height == 120) lcdRectangle((textLft - (font->Width) + startX*3), (textTop - (font->Height) + y*3 + 1), (finisX - startX)*3, 3, fore);  //extra large fonts
+                else lcdRectangle((textLft + startX), (textTop + y), (finisX - startX), 1, fore);
                 track = false;
             }
         }

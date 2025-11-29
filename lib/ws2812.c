@@ -35,11 +35,16 @@ static void NEOPIXELS_check() {
     if (absolute_time_diff_us(NEOPIXELS.updated, get_absolute_time()) > NEOPIXELS.interval) {  //check if interval has elapsed
         for (uint8_t i = 0; i < NEOPIXELS.length; i++) {
             COLOR_MAP color = NEOPIXELS.color;
-            if (NEOPIXELS.style == NEO_SCROLL && NEOPIXELS.index == i) color = COLOR_BLACK;
+            if (NEOPIXELS.style == NEO_SCROLL && (
+                (i  == (NEOPIXELS.index + 0) % NEOPIXELS.length) ||
+                (i  == (NEOPIXELS.index + 1) % NEOPIXELS.length) ||
+                (i  == (NEOPIXELS.index + 2) % NEOPIXELS.length) ||
+                (i  == (NEOPIXELS.index + 3) % NEOPIXELS.length) 
+            )) color = COLOR_BLACK;
             putNeoPixel(NEOPIXELS.pio, NEOPIXELS.sm, color);
         }
         NEOPIXELS.index++;
-        if (NEOPIXELS.index > NEOPIXELS.length) NEOPIXELS.index = 0;
+        if (NEOPIXELS.index >= NEOPIXELS.length) NEOPIXELS.index = 0;
         NEOPIXELS.updated = get_absolute_time();  //track updated timestamp
     }
 }

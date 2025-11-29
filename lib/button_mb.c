@@ -18,7 +18,7 @@
     }                                                                                   \
                                                                                         \
     void EDT_LB##btnnum##_BTN_chk() {                                                   \
-        handleTouchingEvents(&EDT_LB##btnnum##_BTN);                                    \
+        handleTouchingEvents(&EDT_LB##btnnum##_BTN, -1);                                \
     }                                                                                   \
                                                                                         \
     void EDT_LB##btnnum##_BTN_PRS() {                                                   \
@@ -93,7 +93,7 @@ DEFINE_EDT_LB_BTN(4, 11+4*32)
     }                                                                                                   \
                                                                                                         \
     void EDT_RB##btnnum##_BTN_chk() {                                                                   \
-        handleTouchingEvents(&EDT_RB##btnnum##_BTN);                                                    \
+        handleTouchingEvents(&EDT_RB##btnnum##_BTN, -1);                                                \
     }                                                                                                   \
                                                                                                         \
     void EDT_RB##btnnum##_BTN_PRS() {                                                                   \

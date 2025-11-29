@@ -1,47 +1,23 @@
 /*
 * main.h
 *
-* Hoff Solaire - (c) R. Haarhoff
-* Last updated 2025-05-07
-* Uses schematic v1.0
-*
-* TODO:
-* LOTS
 
-So each BUTTON is really a controller.
-each button can get mech events and touch events.
-how do we do both on same button?
-for the mech BUTTON, do we 
-do we rate limit the midi messages?
+Hoff Solaire - (c) R. Haarhoff
+Last updated 2025-11-29
+Uses schematic v1.0
 
-Each BUTTON gets checked and events flagged for execution.
-After each event completed, the event flag is reset.
-Events can be handled in core0 or core1 (separate events?) e.g. input events or output events??
-each button controller can get triggered either by touch screen or mechanical input.
-and each button controller can generate either core0 or core 1 events.
+v1.1 - 2025-11-29
+- Fixed flash issues with using last sector for user presets.
+- Added font and routines for large single letter display.
 
-core1 monitors hardware controls and updates hardware states.
-core0 monitors each subscribed touch control and updates touch state.
+v1.0 - 2025-05-07 
+- First production version.
+- Stable operation, all operations working as designed.
 
-Each subscribed button can have phys states and touch states.
-how does core1 update the screen?
-core1 might handle a hard event before core0 gets a chance to update the screen.
-so probably need to track screen updates.
-
-ok, so core0 tracks hardware events, and also immediately handles them by sending deltas. If we send continuously we could flood MIDI.
-When core1 handles something, it sets a screenupdate setting for that touch control.
-When core0 then scrolls through buttons, it can redraw as needed, and reset the screenupdate flag.
-
-Core1 tracks touch events, and also immediately handles them by sending deltas.
-When core0 handles something, it sets a screenupdate setting for that touch control.
-When core0 then scrolls through buttons, it can redraw as needed, and reset the screenupdate flag.
-
-Core1 needs to pick up the preset settings for the hard events. Does it read flash each time? No, because we have to read the flash presets when setting up the screen names.
-Dunno, it might be less hassle to just read the properties from the flash directly.For names, for actions.
 */
 
 
-#define VERSION "Solaire 1.0"  //max 11 chars + 0x00
+#define PRESET_VERSION "Solaire 1.0"  //Used for managing future version of the user preset struct - max 11 chars + 0x00
 
 uint8_t PICO_ID[8];  //unique chip id
 
@@ -114,6 +90,21 @@ INPUT INPUT_TCH;  //one touch event for all buttons
 INPUT INPUT_PHY;  //one physical button and expression input
 
 
+#define MIDI_FIFO_SIZE 64  // Number of messages the FIFO can hold
+
+typedef struct {
+    uint8_t LEN;      // Length of MIDI message (1–3 bytes typical)
+    uint8_t MSG[3];   // The actual MIDI message bytes
+} MIDI_MSG;
+
+typedef struct {
+    MIDI_MSG buffer[MIDI_FIFO_SIZE];
+    volatile uint16_t head;
+    volatile uint16_t tail;
+    uint16_t snap;  //snapshot of head
+} MIDI_FIFO;
+
+
 typedef enum  {  //Simplified status to work for both USB and BLE, doesn't take into account the subtleties of each connection type
     MIDI_INIT,
     MIDI_CONN,
@@ -124,8 +115,10 @@ typedef enum  {  //Simplified status to work for both USB and BLE, doesn't take 
 typedef struct {
     MIDI_STATUS currStatus;  //current status
     MIDI_STATUS prevStatus;  //previous status
+    MIDI_FIFO recvFifo;  //received messages fifo buffer
     void (*init)();  //init method
     void (*send)(uint8_t *msg, uint32_t len);  //send method
+    void (*recv)();  //recv method
 } MIDI;
 
 MIDI MIDI_USB;
@@ -161,6 +154,7 @@ typedef enum  {  //Event descriptors/index - The order of these needs to match t
 typedef struct {  //RLS, PRS, EXP events
     bool BLE;  //enable bluetooth le midi
     bool USB;  //enable usb midi
+    bool FBK;  //enable midi feedback
     uint8_t LEN;  //length of midi message
     uint8_t MSG[3];  //3 byte midi message
     COLOR_MAP COL;  //color

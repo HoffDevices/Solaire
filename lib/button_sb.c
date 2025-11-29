@@ -35,7 +35,7 @@ static BUTTON_GROUP ACT_SB_GRP;
     }                                                                                                           \
                                                                                                                 \
     void prefix##_SB##letter##_BTN_chk() {                                                                      \
-        handleTouchingEvents(&prefix##_SB##letter##_BTN);                                                       \
+        handleTouchingEvents(&prefix##_SB##letter##_BTN, -1);                                                   \
     }                                                                                                           \
                                                                                                                 \
     void prefix##_SB##letter##_BTN_PRS() {                                                                      \
@@ -106,13 +106,17 @@ void EDT_SB_GRP_ini() {
         EDT_SBF_BTN.ini();
 
         //connection warnings
-        if (MIDI_BLE.currStatus == MIDI_CONN) drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 24, "BLE", &Font20x12, COLOR_GREEN);  //all good
-        else if (midiEnabledBLE() == true)    drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 24, "BLE", &Font20x12, COLOR_RED);  //BLE enabled somewhere, alert user
-        else                                  drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 24, "BLE", &Font20x12, COLOR_BLACK);  //no BLE required, no alert
+        if (midiEnabledBLE() == true) {
+            if (MIDI_BLE.currStatus == MIDI_CONN) drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 24, "BLE", &Font20x12, COLOR_GREEN);  //all good
+            else drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 24, "BLE", &Font20x12, COLOR_RED);  //BLE enabled somewhere, alert user
+        }
+        else drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 24, "BLE", &Font20x12, COLOR_BLACK);  //no BLE required, no alert
 
-        if (MIDI_USB.currStatus == MIDI_CONN) drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 55, "USB", &Font20x12, COLOR_GREEN);  //all good
-        else if (midiEnabledUSB() == true)    drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 55, "USB", &Font20x12, COLOR_RED);  //USB enabled somewhere, alert user
-        else                                  drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 55, "USB", &Font20x12, COLOR_BLACK);  //no USB required, no alert
+        if (midiEnabledUSB() == true) {
+            if (MIDI_USB.currStatus == MIDI_CONN) drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 55, "USB", &Font20x12, COLOR_GREEN);  //all good
+            else drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 55, "USB", &Font20x12, COLOR_RED);  //USB enabled somewhere, alert user
+        }
+        else drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 55, "USB", &Font20x12, COLOR_BLACK);  //no USB required, no alert
 
         if ((midiEnabledUSB() == true && MIDI_USB.currStatus != MIDI_CONN) ||
             (midiEnabledBLE() == true && MIDI_BLE.currStatus != MIDI_CONN)) NEOPIXELS.style = NEO_SCROLL;
@@ -132,13 +136,17 @@ void EDT_SB_GRP_chk() {
         if (MIDI_USB.currStatus != MIDI_USB.prevStatus || MIDI_BLE.currStatus != MIDI_BLE.prevStatus) {
             drawFilledRectangle(EDIT_WIDTH,EDIT_HEIGHT,LCD_WIDTH-EDIT_WIDTH,LCD_HEIGHT-EDIT_HEIGHT,COLOR_GREY);  //clear bottom right area
 
-            if (MIDI_BLE.currStatus == MIDI_CONN) drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 24, "BLE", &Font20x12, COLOR_GREEN);  //all good
-            else if (midiEnabledBLE() == true)    drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 24, "BLE", &Font20x12, COLOR_RED);  //BLE enabled somewhere, alert user
-            else                                  drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 24, "BLE", &Font20x12, COLOR_BLACK);  //no BLE required, no alert
-    
-            if (MIDI_USB.currStatus == MIDI_CONN) drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 55, "USB", &Font20x12, COLOR_GREEN);  //all good
-            else if (midiEnabledUSB() == true)    drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 55, "USB", &Font20x12, COLOR_RED);  //USB enabled somewhere, alert user
-            else                                  drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 55, "USB", &Font20x12, COLOR_BLACK);  //no USB required, no alert
+            if (midiEnabledBLE() == true) {
+                if (MIDI_BLE.currStatus == MIDI_CONN) drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 24, "BLE", &Font20x12, COLOR_GREEN);  //all good
+                else drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 24, "BLE", &Font20x12, COLOR_RED);  //BLE enabled somewhere, alert user
+            }
+            else drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 24, "BLE", &Font20x12, COLOR_BLACK);  //no BLE required, no alert
+
+            if (midiEnabledUSB() == true) {
+                if (MIDI_USB.currStatus == MIDI_CONN) drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 55, "USB", &Font20x12, COLOR_GREEN);  //all good
+                else drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 55, "USB", &Font20x12, COLOR_RED);  //USB enabled somewhere, alert user
+            }
+            else drawString(EDIT_WIDTH + (LCD_WIDTH-EDIT_WIDTH)/2, EDIT_HEIGHT + 55, "USB", &Font20x12, COLOR_BLACK);  //no USB required, no alert
     
             if ((midiEnabledUSB() == true && MIDI_USB.currStatus != MIDI_CONN) ||
                 (midiEnabledBLE() == true && MIDI_BLE.currStatus != MIDI_CONN)) NEOPIXELS.style = NEO_SCROLL;

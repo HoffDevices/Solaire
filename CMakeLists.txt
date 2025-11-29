@@ -28,7 +28,16 @@ set(PICO_BOARD pico2_w CACHE STRING "Board type")
 # Pull in Raspberry Pi Pico SDK (must be before project)
 include(pico_sdk_import.cmake)
 
-project(Solaire C CXX ASM)
+# Setup project name and version
+project(Solaire VERSION 1.1 LANGUAGES C CXX ASM)
+
+# Export this as a #define
+add_compile_definitions(
+    SYSTEM_VERSION="${PROJECT_NAME} ${PROJECT_VERSION}"
+)
+# Build the UF2 filename with underscores
+string(REPLACE "." "_" PROJECT_VERSION_UNDERSCORE "${PROJECT_VERSION}")
+set(UF2_OUTPUT_NAME "${PROJECT_NAME}_${PROJECT_VERSION_UNDERSCORE}.uf2")
 
 # Initialise the Raspberry Pi Pico SDK
 pico_sdk_init()
@@ -72,3 +81,10 @@ target_compile_definitions(Solaire PRIVATE
         )
 
 pico_add_extra_outputs(Solaire)
+
+add_custom_command(TARGET Solaire POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy
+            "${PROJECT_NAME}.uf2"
+            "${UF2_OUTPUT_NAME}"
+    COMMENT "Creating ${UF2_OUTPUT_NAME}"
+)

@@ -32,8 +32,10 @@
 #include "lib/font30x17.c"
 #include "lib/font46x27.c"
 #include "lib/font68x39.c"
+#include "lib/font120x69.c"
 #include "lib/draw.c"
 #include "lib/usb_descriptors.c"
+#include "lib/midi_fifo.c"
 #include "lib/midi_usb.c"
 #include "lib/midi_ble.c"
 #include "lib//ws2812.c"
@@ -49,7 +51,7 @@
 #include "lib/button_hb.c"
 #include "lib/button_mb.c"
 #include "lib/screen.c"
-#include "lib/preset_delay.c"
+#include "lib/preset_looper.c"
 
 
 /*
@@ -62,7 +64,8 @@ void main_core1() {
     MIDI_BLE.init();
     
     while (true) {
-        discardMidi();  //keep midi buffer clear
+        MIDI_USB.recv();
+        MIDI_BLE.recv();
     }
 }
 
